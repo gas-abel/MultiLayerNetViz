@@ -34,12 +34,24 @@ This Python module contains the core classes and functions for creating the mult
 
 ### Prerequisites
 
--   Python 3.x
--   Jupyter Notebook or JupyterLab
--   The required Python packages can be installed using pip:
+-   Python 3.13
+-   [uv](https://docs.astral.sh/uv/) for environment and package management
+-   Jupyter Notebook or JupyterLab (installed by `uv sync`)
+
+Tabular data uses [Polars](https://pola.rs/), not pandas. Dense layouts and plotting still use NumPy.
 
 ```bash
-pip install numpy matplotlib networkx
+uv sync
+```
+
+Install as a library from Git:
+
+```bash
+uv add git+https://github.com/FulgentMcGuffin/MultiLayerNetViz.git
+```
+
+```python
+from multi_layer_NetViz_fcts import Layer, LayeredNetworkGraph
 ```
 
 ### Usage
@@ -49,11 +61,47 @@ pip install numpy matplotlib networkx
     git clone https://github.com/gas-abel/MultiLayerNetViz.git
     cd MultiLayerNetViz
     ```
-2.  Run the example notebook:
+2.  Install dependencies and run the example notebook:
     ```bash
-    jupyter notebook example.ipynb
+    uv sync
+    uv run jupyter notebook example.ipynb
     ```
 This will open the notebook in your browser, and you can run the cells to see the visualization.
+
+### Interactive Dash app
+
+`app.py` is a general 3D multiplex explorer: any number of layers, shared node identities across layers, intra-layer edges, and inter-layer edges. The bundled yield-curve pickle is only a demo; swap in your own graph with the same structure.
+
+![Interactive multiplex in Dash](images/yc_multiplex.png)
+
+*Example session of the Dash app (here: country issuers × yield-curve tenors). The same UI works for any multiplex that follows the data format below.*
+
+**Data format.** Supply a pickle at `resources/data/multilayer_network.pkl` (or point `DATA_PATH` in `app.py` at your file) with a NetworkX graph under the key `"graph"`:
+
+- **Nodes:** `(entity, layer)` tuples — e.g. `(user, topic)`, `(issuer, tenor)`, `(protein, condition)`.
+- **Intra-layer edges:** `layer="intra"` (or omit `inter`), same layer on both ends, plus a numeric `weight`.
+- **Inter-layer edges:** `layer="inter"`, typically the same entity on two layers, plus `weight`.
+
+Polars tables (`nodes`, `intra_edges`, `inter_edges`) are built from that graph in `multiplex_data.py`.
+
+**Start up**
+
+```bash
+uv sync
+uv run python app.py
+```
+
+Open [http://127.0.0.1:8050](http://127.0.0.1:8050).
+
+**Use**
+
+- **Layers:** check or uncheck names in the left-hand list to add or remove networks. The 3D view and both tables follow the visible set.
+- **Inspect:** click a node, or the marker at the midpoint of an intra- or inter-layer edge. Details appear in the Selection panel.
+- **Jump to a table row:** double-click the same node or edge (two clicks on the same point shortly after each other). An edge opens its exact row; a node opens the first row that includes that entity on that layer.
+- **Camera:** drag and scroll in the 3D view.
+- **Tables:** Intra-layer and Inter-layer grids under the figure are the current Polars frames (pandas is not used).
+
+Code: `multiplex_data.py` (extractors), `multiplex_plotly.py` (figure), `app.py` (UI). Static Matplotlib figures in `example.ipynb` are unchanged.
 
 2. **Graph Construction**: Builds multiple graphs (`g1,g2,...`) representing different layers (e.g., users and topics).
 3. **Node Alignment & Coloring**: Computes node alignments and colors based on network statistics.
@@ -72,7 +120,7 @@ This Python module contains core functions for:
 
 **Just run the notebook!**
   - This visualization tool is used via a notebook for a more didactical approach of the components, making it easier to understand the workflow.
-  - Open `example.ipynb` in Jupyter and execute the cells to visualize your bi-layer network.
+  - After `uv sync`, open `example.ipynb` with `uv run jupyter notebook example.ipynb` and execute the cells to visualize your bi-layer network.
 
 ## Example
 The data included in this repository consists of social network users sharing tweets that contain url shortening services [2].
@@ -94,5 +142,5 @@ MultiLayerNetViz was presented during the 2025 ARCOM (French authority for media
 
 To use this code, please cite [1] and acknowledge the use of this visualization tool in your work.
 
-Developed using [NetworkX](https://networkx.org/), [Matplotlib](https://matplotlib.org/), and related scientific Python libraries.
+Developed using [NetworkX](https://networkx.org/), [Matplotlib](https://matplotlib.org/), [Polars](https://pola.rs/), [Plotly](https://plotly.com/python/), [Dash](https://dash.plotly.com/), and related scientific Python libraries.
 The original code was created by Paul J. N. Brodersen in https://stackoverflow.com/a/60416989 and adapted here to include further customization and visualization features.
